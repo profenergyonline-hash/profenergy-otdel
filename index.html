@@ -479,7 +479,7 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
 </style></head><body>
 <div class="обёртка">
 <h1>Отдел</h1>
-<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 13:10 ·
+<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 13:14 ·
    данные из ночного разбора, не из портала напрямую</p>
 <div id="замок" hidden>
   <div class="замок-окно">
@@ -2479,7 +2479,21 @@ function архив(){
     '<button type="button" data-archive-company="'+name+'" aria-pressed="'+(компанияАрхива === name)+'">'+name+'</button>').join("");
   const all = data[компанияАрхива] || [];
   const rows = all.filter(r => подходит([r.предмет,r.номер,r.заказчик].join(" ")));
-  const content = rows.length ? rows.map(r => "<details><summary>"+экр((r["объявлено НСК"]||"Дата объявления не подтверждена").replace("T"," ")+" · "+r.предмет)+"</summary><dl>"+Object.entries(r).filter(([k,v])=>v!=="" && v!=null && (!Array.isArray(v)||v.length)).map(([k,v])=>"<dt>"+экр(k)+"</dt><dd>"+value(v)+"</dd>").join("")+"</dl></details>").join("") : (all.length ? "<p>По запросу ничего не найдено.</p>" : "<p>В архиве этой компании пока нет закупок.</p>");
+  const cardMarkup = r => "<details><summary>"+экр((r["объявлено НСК"]||"Дата объявления не подтверждена").replace("T"," ")+" · "+r.предмет)+"</summary><dl>"+Object.entries(r).filter(([k,v])=>v!=="" && v!=null && (!Array.isArray(v)||v.length)).map(([k,v])=>"<dt>"+экр(k)+"</dt><dd>"+value(v)+"</dd>").join("")+"</dl></details>";
+  const days = new Map();
+  const dayFormat = new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Novosibirsk", year:"numeric", month:"2-digit", day:"2-digit"});
+  const headingFormat = new Intl.DateTimeFormat("ru-RU", {timeZone:"UTC", year:"numeric", month:"long", day:"numeric"});
+  for (const card of rows) {
+    const stamp = card["объявлено НСК"] || "";
+    const instant = /(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(stamp) ? Date.parse(stamp) : NaN;
+    const day = Number.isFinite(instant) ? dayFormat.format(instant) : "";
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(card);
+  }
+  const content = rows.length ? [...days.keys()].sort().reverse().map(day => {
+    const heading = day ? "Закупки за "+headingFormat.format(new Date(day+"T12:00:00Z")) : "Дата объявления не подтверждена";
+    return '<section data-archive-day="'+day+'"><h3>'+экр(heading)+'</h3>'+days.get(day).map(cardMarkup).join("")+'</section>';
+  }).join("") : (all.length ? "<p>По запросу ничего не найдено.</p>" : "<p>В архиве этой компании пока нет закупок.</p>");
   return '<div class="подвкладки" role="group" aria-label="Компания">'+buttons+'</div><h2>'+компанияАрхива+'</h2>'+content;
 }
 
