@@ -489,10 +489,7 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
 #тело [data-archive-day] .дата-архива{font-size:12px;font-weight:400;color:var(--тихий)}
 #тело .расчёты-блок .засечка:last-child:not(:first-child){transform:translateX(-100%)}
 #тело [data-archive-day] summary::marker{color:var(--тихий)}
-#тело [data-archive-day] dl{margin:0 13px 10px;display:grid;align-items:baseline;
-  grid-template-columns:minmax(9em,25%) minmax(0,1fr);font-size:13px}
-#тело [data-archive-day] :is(dt,dd){margin:0;padding:6px 0;border-top:1px solid var(--мягкая)}
-#тело [data-archive-day] dt{padding-right:12px;color:var(--тихий)}
+#тело [data-archive-day] .итог-архива{margin:8px 13px 12px}
 #тело .расчёты-блок{--карта:var(--лист);--рамка:var(--линия);min-width:0}
 #тело .расчёты-блок :is(figure,.отбор label,.отбор select,.отбор input){min-width:0;max-width:100%}
 #тело .расчёты-блок figure{flex-wrap:wrap}
@@ -502,9 +499,6 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
   #тело .расчёты-блок .сумма-задачи{white-space:normal}
 }
 @media(max-width:620px){
-  #тело [data-archive-day] dl{display:block}
-  #тело [data-archive-day] dt{padding:7px 0 1px}
-  #тело [data-archive-day] dd{border:0;padding:0 0 6px}
   #тело .справа{white-space:normal}
   #тело .плитки-сводки{grid-template-columns:repeat(2,minmax(0,1fr))}
   #тело .плитка .в{font-size:clamp(16px,4.5vw,21px)}
@@ -1369,14 +1363,80 @@ function периодОбъявлений(){
 function заводСегодня(){
   return Д["завод"] || [];
 }
+function карточкаЗавода(к){
+  const сегодня = new Date().toISOString().slice(0, 10);
+  const насдве = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+  const сроки = к["объявлено НСК"] ? ["Объявлено "+экр(к["объявлено НСК"])] : [];
+  if (к.окончание) {
+    сроки.push("подача до " + дата(к.окончание)
+               + (к.время ? `, ${экр(к.время)} МСК` : ""));
+  }
+  if (к["когда дальше"]) {
+    сроки.push(`${экр(к.дальше)}: ${дата(к["когда дальше"])}`);
+  }
+  if (к["срок исполнения"]) {
+    сроки.push(`исполнение до ${дата(к["срок исполнения"])
+                                || экр(к["срок исполнения"])}`);
+  }
+  const условия = [];
+  if (к.фз) условия.push(экр(к.фз));
+  if (к.способ) условия.push(экр(к.способ));
+  if (к.площадка) условия.push(экр(к.площадка));
+  if (к.смп) условия.push("только СМП");
+  if (к["обеспечение заявки"]) {
+    условия.push(`обеспечение заявки ${рубли(к["обеспечение заявки"])}`);
+  }
+  if (к["обеспечение исполнения"]) {
+    условия.push(`обеспечение исполнения `
+                 + рубли(к["обеспечение исполнения"]));
+  }
+  if (к.бг) условия.push(`банковские гарантии ≈ ${рубли(к.бг)}`);
+  const горит = к.окончание && к.окончание <= насдве
+                && к.окончание >= сегодня;
+  return `<div class="строка ${горит ? "срочно" : ""}">
+    <div>
+      <div class="главное">${к.ссылка
+        ? `<a href="${экр(к.ссылка)}" target="_blank" rel="noopener">`
+          + `${экр(к.предмет)}</a>`
+        : экр(к.предмет)}</div>
+      <div class="мелко">
+        <span class="метка акцент">${экр(к["за что"])}</span>
+        ${экр(к.заказчик) || "заказчик не указан"} · ${экр(к.место)}
+      </div>
+      ${условия.length ? `<div class="мелко">${условия.join(" · ")}</div>`
+                       : ""}
+      <details><summary>${к.разобрано ? "первоисточник и оговорки"
+                                      : "сроки и условия ещё не разбирались"
+                         }</summary>
+        <div class="нутро">
+          ${к["в ЕИС"]
+            ? `<a href="${экр(к["ссылка ЕИС"] || к.ссылка)}" target="_blank"
+                 rel="noopener">извещение в ЕИС, № ${экр(к.реестровый || "")}`
+              + `</a><br>`
+            : "в ЕИС не публиковалась — торги коммерческие<br>"}
+          ${(к["ещё источники"] || []).map((и) =>
+            `<a href="${экр(и.адрес)}" target="_blank" rel="noopener">`
+            + `${экр(и.имя)}</a><br>`).join("")}
+          ${к["ссылка РТ"] ? `<a href="${экр(к["ссылка РТ"])}"
+             target="_blank" rel="noopener">та же закупка в РосТендере`
+             + `</a> — нужен вход<br>` : ""}
+          ${к.документов ? `документов в карточке: ${к.документов}<br>` : ""}
+          ${к.стадия ? `стадия: ${экр(к.стадия)}<br>` : ""}
+          ${к.оговорки ? `оговорки отбора: ${экр(к.оговорки)}` : ""}
+        </div></details>
+    </div>
+    <div class="справа">
+      <div class="главное цифра">${рубли(к.цена) || "цена не указана"}</div>
+      <div class="мелко">${сроки.join("<br>")}</div>
+    </div></div>`;
+}
+
 function завод(){
   const все = заводСегодня();
   let список = все.filter((к) =>
     подходит(`${к.предмет} ${к.заказчик} ${к.место} ${к.площадка}`));
   if (фильтр === "свой") список = список.filter((к) => к["свой шаблон"]);
   if (фильтр === "крупные") список = список.filter((к) => к.цена >= 5e6);
-  const сегодня = new Date().toISOString().slice(0, 10);
-  const насдве = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
   // «Нашёл шаблон завода» стоит в плитках, а не в строках: решение
   // принимают по предмету, сроку и условиям, а не по тому, кто закупку
   // заметил. Цифра здесь — показание прибора: если она у нуля, шаблон
@@ -1386,71 +1446,7 @@ function завод(){
     [все.filter((к) => к["свой шаблон"]).length, "нашёл шаблон завода"],
     [все.filter((к) => к.цена >= 5e6).length, "от 5 млн"],
     [все.filter((к) => !к.цена).length, "без объявленной цены"],
-  ]) + (список.length ? `<div class="список">` + список.map((к) => {
-    const сроки = ["Объявлено "+экр(к["объявлено НСК"] || "")];
-    if (к.окончание) {
-      сроки.push("подача до " + дата(к.окончание)
-                 + (к.время ? `, ${экр(к.время)} МСК` : ""));
-    }
-    if (к["когда дальше"]) {
-      сроки.push(`${экр(к.дальше)}: ${дата(к["когда дальше"])}`);
-    }
-    if (к["срок исполнения"]) {
-      сроки.push(`исполнение до ${дата(к["срок исполнения"])
-                                  || экр(к["срок исполнения"])}`);
-    }
-    const условия = [];
-    if (к.фз) условия.push(экр(к.фз));
-    if (к.способ) условия.push(экр(к.способ));
-    if (к.площадка) условия.push(экр(к.площадка));
-    if (к.смп) условия.push("только СМП");
-    if (к["обеспечение заявки"]) {
-      условия.push(`обеспечение заявки ${рубли(к["обеспечение заявки"])}`);
-    }
-    if (к["обеспечение исполнения"]) {
-      условия.push(`обеспечение исполнения `
-                   + рубли(к["обеспечение исполнения"]));
-    }
-    if (к.бг) условия.push(`банковские гарантии ≈ ${рубли(к.бг)}`);
-    const горит = к.окончание && к.окончание <= насдве
-                  && к.окончание >= сегодня;
-    return `<div class="строка ${горит ? "срочно" : ""}">
-      <div>
-        <div class="главное">${к.ссылка
-          ? `<a href="${экр(к.ссылка)}" target="_blank" rel="noopener">`
-            + `${экр(к.предмет)}</a>`
-          : экр(к.предмет)}</div>
-        <div class="мелко">
-          <span class="метка акцент">${экр(к["за что"])}</span>
-          ${экр(к.заказчик) || "заказчик не указан"} · ${экр(к.место)}
-        </div>
-        ${условия.length ? `<div class="мелко">${условия.join(" · ")}</div>`
-                         : ""}
-        <details><summary>${к.разобрано ? "первоисточник и оговорки"
-                                        : "сроки и условия ещё не разбирались"
-                           }</summary>
-          <div class="нутро">
-            ${к["в ЕИС"]
-              ? `<a href="${экр(к["ссылка ЕИС"] || к.ссылка)}" target="_blank"
-                   rel="noopener">извещение в ЕИС, № ${экр(к.реестровый || "")}`
-                + `</a><br>`
-              : "в ЕИС не публиковалась — торги коммерческие<br>"}
-            ${(к["ещё источники"] || []).map((и) =>
-              `<a href="${экр(и.адрес)}" target="_blank" rel="noopener">`
-              + `${экр(и.имя)}</a><br>`).join("")}
-            ${к["ссылка РТ"] ? `<a href="${экр(к["ссылка РТ"])}"
-               target="_blank" rel="noopener">та же закупка в РосТендере`
-               + `</a> — нужен вход<br>` : ""}
-            ${к.документов ? `документов в карточке: ${к.документов}<br>` : ""}
-            ${к.стадия ? `стадия: ${экр(к.стадия)}<br>` : ""}
-            ${к.оговорки ? `оговорки отбора: ${экр(к.оговорки)}` : ""}
-          </div></details>
-      </div>
-      <div class="справа">
-        <div class="главное цифра">${рубли(к.цена) || "цена не указана"}</div>
-        <div class="мелко">${сроки.join("<br>")}</div>
-      </div></div>`;
-  }).join("") + `</div>`
+  ]) + (список.length ? `<div class="список">` + список.map(карточкаЗавода).join("") + `</div>`
     + хвостУреза("завод")
     : пусто("За этот период подходящих объявлений нет"));
 }
@@ -2500,13 +2496,6 @@ document.addEventListener("click", (это) => {
 let компанияАрхива = "ПРОФЭНЕРДЖИ";
 function архив(){
   const data = Д["архив"] || {};
-  function value(v){
-    if (Array.isArray(v)) return v.map(value).join("<br>");
-    if (v && typeof v === "object") return Object.entries(v).map(([k,x]) => экр(k)+" — "+value(x)).join("<br>");
-    const s = String(v);
-    if (s.startsWith("https://") || s.startsWith("http://")) return '<a target="_blank" rel="noopener noreferrer" href="'+экр(s).replaceAll('"', "&quot;")+'">'+экр(s)+'</a>';
-    return экр(s);
-  }
   const companies = ["ПРОФЭНЕРДЖИ","ПРОФТЕХ"];
   const buttons = companies.map(name =>
     '<button type="button" data-archive-company="'+name+'" aria-pressed="'+(компанияАрхива === name)+'">'+name+'</button>').join("");
@@ -2515,9 +2504,14 @@ function архив(){
   function cardMarkup(r){
     const stamp = r["объявлено НСК"];
     const dateText = (stamp || "Дата объявления не подтверждена").replace("T"," ");
-    const fields = Object.entries(r).filter(([k,v])=>v!=="" && v!=null && (!Array.isArray(v)||v.length));
-    const values = fields.map(([k,v])=>"<dt>"+экр(k)+"</dt><dd>"+value(v)+"</dd>").join("");
-    return `<details><summary><span class="дата-архива"${stamp ? "" : " hidden"}>${экр(dateText)} · </span><span>${экр(r.предмет)}</span></summary><dl>${values}</dl></details>`;
+    const isFactory = компанияАрхива === "ПРОФТЕХ";
+    const card = isFactory ? карточкаЗавода(r) : карточкаЗакупки(r);
+    const decision = r["решение по закупке"];
+    const note = decision ? [decision["решение слова"], decision["стадия словами"], decision.заметка]
+      .filter(Boolean).map(экр).join(" · ") : "";
+    return `<details><summary><span class="дата-архива"${stamp ? "" : " hidden"}>${экр(dateText)} · </span><span>${экр(r.предмет)}</span></summary>
+      <div class="${isFactory ? "список" : "закупки"}">${card}</div>
+      ${note ? `<p class="итог-архива"><strong>Решение по закупке</strong> · ${note}</p>` : ""}</details>`;
   }
   const days = new Map();
   const dayFormat = new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Novosibirsk", year:"numeric", month:"2-digit", day:"2-digit"});
