@@ -479,7 +479,7 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
 </style></head><body>
 <div class="обёртка">
 <h1>Отдел</h1>
-<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 12:40 ·
+<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 12:46 ·
    данные из ночного разбора, не из портала напрямую</p>
 <div id="замок" hidden>
   <div class="замок-окно">
@@ -2464,6 +2464,7 @@ document.addEventListener("click", (это) => {
   показать();
 });
 
+let компанияАрхива = "ПРОФЭНЕРДЖИ";
 function архив(){
   const data = Д["архив"] || {};
   function value(v){
@@ -2473,10 +2474,13 @@ function архив(){
     if (s.startsWith("https://") || s.startsWith("http://")) return '<a target="_blank" rel="noopener noreferrer" href="'+экр(s).replaceAll('"', "&quot;")+'">'+экр(s)+'</a>';
     return экр(s);
   }
-  return ["ПРОФЭНЕРДЖИ","ПРОФТЕХ"].map(name => {
-    const rows=(data[name]||[]).filter(r=>подходит([r.предмет,r.номер,r.заказчик].join(" ")));
-    return "<h2>"+name+"</h2>"+(rows.length ? rows.map(r => "<details><summary>"+экр((r["объявлено НСК"]||"Дата объявления не подтверждена").replace("T"," ")+" · "+r.предмет)+"</summary><dl>"+Object.entries(r).filter(([k,v])=>v!=="" && v!=null && (!Array.isArray(v)||v.length)).map(([k,v])=>"<dt>"+экр(k)+"</dt><dd>"+value(v)+"</dd>").join("")+"</dl></details>").join("") : "<p>Карточек нет.</p>");
-  }).join("");
+  const companies = ["ПРОФЭНЕРДЖИ","ПРОФТЕХ"];
+  const buttons = companies.map(name =>
+    '<button type="button" data-archive-company="'+name+'" aria-pressed="'+(компанияАрхива === name)+'">'+name+'</button>').join("");
+  const all = data[компанияАрхива] || [];
+  const rows = all.filter(r => подходит([r.предмет,r.номер,r.заказчик].join(" ")));
+  const content = rows.length ? rows.map(r => "<details><summary>"+экр((r["объявлено НСК"]||"Дата объявления не подтверждена").replace("T"," ")+" · "+r.предмет)+"</summary><dl>"+Object.entries(r).filter(([k,v])=>v!=="" && v!=null && (!Array.isArray(v)||v.length)).map(([k,v])=>"<dt>"+экр(k)+"</dt><dd>"+value(v)+"</dd>").join("")+"</dl></details>").join("") : (all.length ? "<p>По запросу ничего не найдено.</p>" : "<p>В архиве этой компании пока нет закупок.</p>");
+  return '<div class="подвкладки" role="group" aria-label="Компания">'+buttons+'</div><h2>'+компанияАрхива+'</h2>'+content;
 }
 
 const РИСУЮТ = {архив, объекты, преддоговор, вработе, вотборе, отобранные, отслеживаемые,
@@ -2496,6 +2500,14 @@ function рисовать(){
   привязать();
 }
 function привязать(){
+  document.querySelectorAll("[data-archive-company]").forEach(button => {
+    button.onclick = () => {
+      компанияАрхива = button.dataset.archiveCompany;
+      document.getElementById("тело").innerHTML = архив();
+      привязать();
+      document.querySelector('[data-archive-company][aria-pressed="true"]').focus({preventScroll:true});
+    };
+  });
   document.querySelectorAll("[data-ф]").forEach((к) => {
     к.onclick = () => { фильтр = (фильтр === к.dataset.ф) ? "" : к.dataset.ф; рисовать(); };
   });
