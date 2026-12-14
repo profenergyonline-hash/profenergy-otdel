@@ -512,7 +512,7 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
 </style></head><body>
 <div class="обёртка">
 <h1>Отдел</h1>
-<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 17:41 ·
+<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 17:49 ·
    данные из ночного разбора, не из портала напрямую</p>
 <div id="замок" hidden>
   <div class="замок-окно">
@@ -1363,8 +1363,8 @@ function периодОбъявлений(){
   const missing = (p["без подтверждения"] || []).filter(r => r.компания === company);
   const manual = company === "ПРОФЭНЕРДЖИ" ? (p["ручные без даты"] || []) : [];
   return '<p class="подсказка">Объявления с '+дата(p.с)+' 00:00 до '+дата(p.до)+' 00:00 (НСК, конец периода исключён).</p>'+
-    (manual.length ? '<details><summary>Предложено вручную · '+manual.length+'</summary>'+manual.map(карточкаЗакупки).join("")+'</details>' : '')+
-    (missing.length ? '<details><summary>Требуют проверки даты объявления · '+missing.length+'</summary><ul>'+missing.map(r=>'<li>'+экр(r.номер||"")+' · '+экр(r.предмет)+' — '+экр(r.причина)+'</li>').join("")+'</ul></details>' : '');
+    (manual.length ? '<section><h3>Предложено вручную · '+manual.length+'</h3><div class="закупки">'+manual.map(карточкаЗакупки).join("")+'</div></section>' : '')+
+    (missing.length ? '<section><h3>Дата в первоисточнике уточняется · '+missing.length+'</h3><ul>'+missing.map(r=>'<li>'+экр(r.номер||"")+' · '+экр(r.предмет)+' — '+экр(r.причина)+'</li>').join("")+'</ul></section>' : '');
 }
 function заводСегодня(){
   return Д["завод"] || [];
@@ -2043,9 +2043,9 @@ function раньшеНайденное(){
     .filter((к) => !сегодняшние.has(String(к.номер)))
     .filter((к) => подходит(`${к.предмет} ${к.заказчик} ${к.место}`));
   if (!список.length) return "";
-  return `<details class="раньше">
-    <summary>Найденные ранее — за две недели
-      <span class="счёт">${список.length}</span></summary>
+  return `<section class="раньше">
+    <h3>Найденные ранее — за две недели
+      <span class="счёт">${список.length}</span></h3>
     <div class="нутро">` + список.map((к) => `
       <div class="прежний">
         <div>
@@ -2064,7 +2064,7 @@ function раньшеНайденное(){
           <div class="мелко">${к.окончание
             ? "подача до " + дата(к.окончание) : ""}</div>
         </div>
-      </div>`).join("") + `</div></details>`;
+      </div>`).join("") + `</div></section>`;
 }
 
 function преддоговор(){
