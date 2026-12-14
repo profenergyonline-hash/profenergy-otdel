@@ -35,8 +35,8 @@ nav button:hover{color:var(--текст)}
 nav button[aria-selected=true]{color:var(--текст);border-bottom-color:var(--акцент);
   font-weight:600}
 nav .счёт{font-size:11.5px;color:var(--бледный);margin-left:6px}
-.полоса{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
-.полоса input[type=search]{font:inherit;font-size:13.5px;padding:6px 11px;
+#полоса{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+#полоса input[type=search]{font:inherit;font-size:13.5px;padding:6px 11px;
   border:1px solid var(--линия);border-radius:6px;background:var(--лист);
   color:var(--текст);min-width:220px;flex:1}
 .кнопка{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:20px;
@@ -44,7 +44,7 @@ nav .счёт{font-size:11.5px;color:var(--бледный);margin-left:6px}
   cursor:pointer}
 .кнопка[aria-pressed=true]{background:var(--текст);color:var(--фон);
   border-color:var(--текст);font-weight:600}
-.карточки{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+.плитки-сводки{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
   gap:10px;margin-bottom:16px}
 .плитка{background:var(--лист);border:1px solid var(--линия);border-radius:8px;
   padding:11px 13px}
@@ -53,7 +53,7 @@ nav .счёт{font-size:11.5px;color:var(--бледный);margin-left:6px}
 .список{background:var(--лист);border:1px solid var(--линия);border-radius:8px;
   overflow:hidden}
 .строка{border-bottom:1px solid var(--мягкая);padding:11px 15px;
-  display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:start}
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start}
 .строка:last-child{border-bottom:0}
 .строка.срочно{background:color-mix(in srgb,var(--плохо-фон) 45%,var(--лист))}
 .строка.скоро{background:color-mix(in srgb,var(--тревога-фон) 45%,var(--лист))}
@@ -288,7 +288,7 @@ nav .счёт{font-size:11.5px;color:var(--бледный);margin-left:6px}
 /* Карточка о двух частях: описание и сводка решения. Четыре пятых
    против одной — столько, чтобы цена и сроки читались сразу, но
    не отнимали места у названия объекта, которое длиной в абзац. */
-.закупка-тело{display:grid;grid-template-columns:4fr 1fr;gap:14px;
+.закупка-тело{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:14px;
   align-items:start}
 .закупка .описание{min-width:0}
 .закупка .сводка{border-left:1px solid var(--линия);padding-left:12px;
@@ -304,7 +304,7 @@ nav .счёт{font-size:11.5px;color:var(--бледный);margin-left:6px}
   /* На телефоне колонка в одну пятую — это полоска в семьдесят
      пикселей, где не помещается ни сумма, ни дата. Поэтому сводка
      встаёт над описанием: с неё и начинают читать. */
-  .закупка-тело{grid-template-columns:1fr;gap:10px}
+  .закупка-тело{grid-template-columns:minmax(0,1fr);gap:10px}
   .закупка .сводка{order:-1;border-left:0;padding-left:0;
     padding-bottom:9px;border-bottom:1px solid var(--линия);
     flex-direction:row;flex-wrap:wrap;gap:4px 18px}
@@ -423,7 +423,7 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
   padding:0 0 8px;border-bottom:2px solid;margin-bottom:11px}
 .стадия header b{font-size:15px}
 .кружок{width:9px;height:9px;border-radius:50%;flex:none}
-.сколько{background:var(--мягкая);border-radius:20px;padding:1px 9px;
+.стадия header .сколько{background:var(--мягкая);border-radius:20px;padding:1px 9px;
   font-size:12px;font-weight:600;color:var(--тихий)}
 .сумма{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .дальше{font-size:12.5px;color:var(--тихий);margin-left:auto}
@@ -451,7 +451,7 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
 .тк-расчёт:disabled{opacity:.6;cursor:default}
 
 @media (max-width:620px){
-  .строка{grid-template-columns:1fr}
+  .строка{grid-template-columns:minmax(0,1fr)}
   .справа{text-align:left}
   .итоги{grid-template-columns:1fr 1fr}
   .итог.большой{grid-column:1 / -1}
@@ -476,10 +476,43 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
     text-decoration:underline;
   }
 }
+/* Общие размеры карточек на странице директора. */
+#тело{min-inline-size:0;overflow-wrap:anywhere}
+#тело :is(.закупки,.строка,.закупка-тело,.карточки,.плитки-сводки,.итоги)>*{min-inline-size:0}
+#тело .прокрутка{max-inline-size:100%;overflow-x:auto}
+#тело [data-archive-day]{margin:20px 0}
+#тело [data-archive-day]>h3{margin:0 0 8px;color:var(--тихий);font-size:14px}
+#тело [data-archive-day]>details{background:var(--лист);border:1px solid var(--линия);
+  border-radius:8px;margin:6px 0;min-inline-size:0}
+#тело [data-archive-day]>details>summary{margin:0;padding:10px 13px;color:var(--текст);
+  font-size:14px;font-weight:600;line-height:1.45}
+#тело [data-archive-day] .дата-архива{font-size:12px;font-weight:400;color:var(--тихий)}
+#тело .расчёты-блок .засечка:last-child:not(:first-child){transform:translateX(-100%)}
+#тело [data-archive-day] summary::marker{color:var(--тихий)}
+#тело [data-archive-day] dl{margin:0 13px 10px;display:grid;align-items:baseline;
+  grid-template-columns:minmax(9em,25%) minmax(0,1fr);font-size:13px}
+#тело [data-archive-day] :is(dt,dd){margin:0;padding:6px 0;border-top:1px solid var(--мягкая)}
+#тело [data-archive-day] dt{padding-right:12px;color:var(--тихий)}
+#тело .расчёты-блок{--карта:var(--лист);--рамка:var(--линия);min-width:0}
+#тело .расчёты-блок :is(figure,.отбор label,.отбор select,.отбор input){min-width:0;max-width:100%}
+#тело .расчёты-блок figure{flex-wrap:wrap}
+#тело .расчёты-блок .имя-задачи{white-space:normal;overflow:visible}
+@media(max-width:760px){
+  #тело .расчёты-блок .строка-ганта{grid-template-columns:minmax(0,1fr)}
+  #тело .расчёты-блок .сумма-задачи{white-space:normal}
+}
+@media(max-width:620px){
+  #тело [data-archive-day] dl{display:block}
+  #тело [data-archive-day] dt{padding:7px 0 1px}
+  #тело [data-archive-day] dd{border:0;padding:0 0 6px}
+  #тело .справа{white-space:normal}
+  #тело .плитки-сводки{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #тело .плитка .в{font-size:clamp(16px,4.5vw,21px)}
+}
 </style></head><body>
 <div class="обёртка">
 <h1>Отдел</h1>
-<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 13:14 ·
+<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 14.12.2026 13:19 ·
    данные из ночного разбора, не из портала напрямую</p>
 <div id="замок" hidden>
   <div class="замок-окно">
@@ -1482,7 +1515,7 @@ function хвостУреза(имя){
 }
 
 function плитки(пары){
-  return `<div class="карточки">` + пары.map(([в, к]) =>
+  return `<div class="плитки-сводки">` + пары.map(([в, к]) =>
     `<div class="плитка"><div class="в цифра">${экр(в)}</div>
      <div class="к">${экр(к)}</div></div>`).join("") + `</div>`;
 }
@@ -2479,7 +2512,13 @@ function архив(){
     '<button type="button" data-archive-company="'+name+'" aria-pressed="'+(компанияАрхива === name)+'">'+name+'</button>').join("");
   const all = data[компанияАрхива] || [];
   const rows = all.filter(r => подходит([r.предмет,r.номер,r.заказчик].join(" ")));
-  const cardMarkup = r => "<details><summary>"+экр((r["объявлено НСК"]||"Дата объявления не подтверждена").replace("T"," ")+" · "+r.предмет)+"</summary><dl>"+Object.entries(r).filter(([k,v])=>v!=="" && v!=null && (!Array.isArray(v)||v.length)).map(([k,v])=>"<dt>"+экр(k)+"</dt><dd>"+value(v)+"</dd>").join("")+"</dl></details>";
+  function cardMarkup(r){
+    const stamp = r["объявлено НСК"];
+    const dateText = (stamp || "Дата объявления не подтверждена").replace("T"," ");
+    const fields = Object.entries(r).filter(([k,v])=>v!=="" && v!=null && (!Array.isArray(v)||v.length));
+    const values = fields.map(([k,v])=>"<dt>"+экр(k)+"</dt><dd>"+value(v)+"</dd>").join("");
+    return `<details><summary><span class="дата-архива"${stamp ? "" : " hidden"}>${экр(dateText)} · </span><span>${экр(r.предмет)}</span></summary><dl>${values}</dl></details>`;
+  }
   const days = new Map();
   const dayFormat = new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Novosibirsk", year:"numeric", month:"2-digit", day:"2-digit"});
   const headingFormat = new Intl.DateTimeFormat("ru-RU", {timeZone:"UTC", year:"numeric", month:"long", day:"numeric"});
