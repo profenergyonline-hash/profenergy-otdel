@@ -508,7 +508,7 @@ th.ч,td.ч{text-align:right;font-variant-numeric:tabular-nums;
 </style></head><body>
 <div class="обёртка">
 <h1>Отдел</h1>
-<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 15.12.2026 17:10 ·
+<p class="подзаголовок">ООО «ПРОФЭНЕРДЖИ» · собрано 15.12.2026 17:30 ·
    рабочая сводка отдела</p>
 <div id="замок" hidden>
   <div class="замок-окно">
@@ -1375,9 +1375,10 @@ function периодОбъявлений(){
   const company = вкладка === "завод" ? "ПРОФТЕХ" : "ПРОФЭНЕРДЖИ";
   const missing = (p["без подтверждения"] || []).filter(r => r.компания === company);
   const manual = company === "ПРОФЭНЕРДЖИ" ? (p["ручные без даты"] || []) : [];
-  return '<p class="подсказка">Объявления с '+дата(p.с)+' 00:00 до '+дата(p.до)+' 00:00 (НСК, конец периода исключён).</p>'+
+  const intake = p["основание даты"] === "поступление";
+  return '<p class="подсказка">'+(intake ? "Поступили в базу с " : "Объявления с ")+дата(p.с)+' 00:00 до '+дата(p.до)+' 00:00 (НСК, конец периода исключён).</p>'+
     (manual.length ? '<section><h3>Предложено вручную · '+manual.length+'</h3><div class="закупки">'+manual.map(карточкаЗакупки).join("")+'</div></section>' : '')+
-    (missing.length ? '<section><h3>Дата в первоисточнике уточняется · '+missing.length+'</h3><ul>'+missing.map(r=>'<li>'+экр(r.номер||"")+' · '+экр(r.предмет)+' — '+экр(r.причина)+'</li>').join("")+'</ul></section>' : '');
+    (missing.length ? '<section><h3>'+(intake ? 'Дата поступления уточняется' : 'Дата в первоисточнике уточняется')+' · '+missing.length+'</h3><ul>'+missing.map(r=>'<li>'+экр(r.номер||"")+' · '+экр(r.предмет)+' — '+экр(r.причина)+'</li>').join("")+'</ul></section>' : '');
 }
 function заводСегодня(){
   return Д["завод"] || [];
@@ -1385,7 +1386,8 @@ function заводСегодня(){
 function карточкаЗавода(к){
   const сегодня = new Date().toISOString().slice(0, 10);
   const насдве = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
-  const сроки = к["объявлено НСК"] ? ["Объявлено "+экр(к["объявлено НСК"])] : [];
+  const сроки = к["поступило НСК"] ? ["Поступило "+дата(к["поступило НСК"])]
+    : (к["объявлено НСК"] ? ["Объявлено "+экр(к["объявлено НСК"])] : []);
   if (к.окончание) {
     сроки.push("подача до " + дата(к.окончание)
                + (к.время ? `, ${экр(к.время)} МСК` : ""));
@@ -2500,14 +2502,16 @@ document.addEventListener("click", (это) => {
 let компанияАрхива = "ПРОФЭНЕРДЖИ";
 function архив(){
   const data = Д["архив"] || {};
+  const intake = Д["период отбора"]?.["основание даты"] === "поступление";
+  const missingDate = intake ? "Дата поступления не подтверждена" : "Дата объявления не подтверждена";
   const companies = ["ПРОФЭНЕРДЖИ","ПРОФТЕХ"];
   const buttons = companies.map(name =>
     '<button type="button" data-archive-company="'+name+'" aria-pressed="'+(компанияАрхива === name)+'">'+name+'</button>').join("");
   const all = data[компанияАрхива] || [];
   const rows = all.filter(r => подходит([r.предмет,r.номер,r.заказчик].join(" ")));
   function cardMarkup(r){
-    const stamp = r["объявлено НСК"];
-    const dateText = (stamp || "Дата объявления не подтверждена").replace("T"," ");
+    const stamp = r[intake ? "поступило НСК" : "объявлено НСК"];
+    const dateText = stamp ? (intake ? дата(stamp) : stamp.replace("T"," ")) : missingDate;
     const isFactory = компанияАрхива === "ПРОФТЕХ";
     const card = isFactory ? карточкаЗавода(r) : карточкаЗакупки(r);
     const decision = r["решение по закупке"];
@@ -2523,12 +2527,12 @@ function архив(){
   for (const card of rows) {
     const stamp = card["объявлено НСК"] || "";
     const instant = /(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(stamp) ? Date.parse(stamp) : NaN;
-    const day = Number.isFinite(instant) ? dayFormat.format(instant) : "";
+    const day = intake ? (card["поступило НСК"] || "") : (Number.isFinite(instant) ? dayFormat.format(instant) : "");
     if (!days.has(day)) days.set(day, []);
     days.get(day).push(card);
   }
   const content = rows.length ? [...days.keys()].sort().reverse().map(day => {
-    const heading = day ? "Закупки за "+headingFormat.format(new Date(day+"T12:00:00Z")) : "Дата объявления не подтверждена";
+    const heading = day ? "Закупки за "+headingFormat.format(new Date(day+"T12:00:00Z")) : missingDate;
     return '<section data-archive-day="'+day+'"><h3>'+экр(heading)+'</h3>'+days.get(day).map(cardMarkup).join("")+'</section>';
   }).join("") : (all.length ? "<p>По запросу ничего не найдено.</p>" : "<p>В архиве этой компании пока нет закупок.</p>");
   return '<div class="подвкладки" role="group" aria-label="Компания">'+buttons+'</div><h2>'+компанияАрхива+'</h2>'+content;
